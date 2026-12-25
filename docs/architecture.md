@@ -62,6 +62,7 @@ sequenceDiagram
 ```
 
 - The login ends after 30 minutes without use, and after 8 hours. A new one ends the one before.
+- The API answers `/login/arta` with a page that opens the site, instead of a redirect. The form of ARTA.SSO may only end in the address of the API, and a redirect to the site would still be part of it.
 - `ADMIN_IDS` is read in every request, so who leaves the list is out at once.
 - Without Redis nobody gets in.
 

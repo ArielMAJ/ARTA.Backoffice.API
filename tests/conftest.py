@@ -3,7 +3,9 @@ by the fakes here, which answer what the real ones do."""
 
 import json
 import os
+import re
 import time
+from html import unescape
 from urllib.parse import parse_qs, urlsplit
 
 os.environ |= {
@@ -122,8 +124,8 @@ class Browser:
         """Where the person ends."""
         query = {"state": state, "code": code, "iss": "https://sso.test", **more}
         back = await self.client.get("/login/arta", params=query)
-        assert back.status_code == 303
-        return back.headers["location"]
+        assert back.status_code == 200
+        return unescape(re.search(r"url=([^\"]+)", back.text)[1])
 
     async def log_in(self, id: str = "ada", page: str = "/") -> str:
         asked = await self.begin(page)
