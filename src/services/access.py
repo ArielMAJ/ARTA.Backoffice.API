@@ -1,5 +1,6 @@
 """Who can ask for something. Every request goes through here."""
 
+import time
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -13,6 +14,8 @@ from src.utils.rate_limits import consume
 IS_SECURE = Config.PUBLIC_URL.startswith("https://")
 # With this prefix, browsers only accept it from this address, and with TLS
 _PREFIX = "__Host-" if IS_SECURE else ""
+PROVED_SECONDS = 15 * 60
+"""How long the password written in the ARTA account counts for what matters most"""
 SESSION, BROWSER = f"{_PREFIX}session", f"{_PREFIX}begun"
 
 
@@ -20,6 +23,7 @@ SESSION, BROWSER = f"{_PREFIX}session", f"{_PREFIX}begun"
 class Admin:
     id: str
     name: str
+    proved_at: int = 0
 
     @property
     def by(self) -> str:
@@ -59,7 +63,20 @@ async def current_admin(request: Request) -> Admin:
         if request.headers.get("origin") != Config.APP_URL:
             raise Forbidden()
         await consume("change", found.id)
-    return Admin(found.id, found.name)
+    return Admin(found.id, found.name, found.proved_at)
 
 
 CurrentAdmin = Annotated[Admin, Depends(current_admin)]
+
+
+async def proved_admin(admin: CurrentAdmin) -> Admin:
+    """
+    For the logins and the keys, which open everything else. Who only has this browser
+    for a moment, or a stolen cookie, can't change them.
+    """
+    if time.time() - admin.proved_at > PROVED_SECONDS:
+        raise Forbidden(code="PASSWORD_AGAIN")
+    return admin
+
+
+ProvedAdmin = Annotated[Admin, Depends(proved_admin)]

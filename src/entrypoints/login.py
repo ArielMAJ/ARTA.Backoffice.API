@@ -40,10 +40,12 @@ def _to_app(page: str) -> HTMLResponse:
 
 
 @router.get("/login")
-async def begin(request: Request, return_to: Text = "/") -> RedirectResponse:
-    """Sends the person to the ARTA account."""
+async def begin(
+    request: Request, return_to: Text = "/", again: bool = False
+) -> RedirectResponse:
+    """Sends the person to the ARTA account, which can ask for the password again."""
     await consume("login", address_of(request))
-    beginning = await sso.begin(return_to if PAGE.fullmatch(return_to) else "/")
+    beginning = await sso.begin(return_to if PAGE.fullmatch(return_to) else "/", again)
     response = RedirectResponse(beginning.url, 303)
     set_cookie(response, BROWSER, beginning.browser, sso.WAIT_SECONDS)
     return response

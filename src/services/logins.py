@@ -14,6 +14,8 @@ def protect(app: str) -> None:
         raise Conflict(code="OWN_APP")
 
 
-def check(app: str, methods: list[str], redirects: list[str]) -> None:
-    if "arta" not in methods or Config.PUBLIC_URL + CALLBACK not in redirects:
+def check(app: str, methods: list[str], redirects: list[str], enters: str) -> None:
+    comes_back = "arta" in methods and Config.PUBLIC_URL + CALLBACK in redirects
+    # Who enters here is in the settings of this server
+    if not comes_back or enters != "everyone":
         protect(app)

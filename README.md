@@ -26,6 +26,8 @@ Without Docker: `make install` and `make run`, with a Redis. `make check` runs t
 
 People log in with their ARTA account, and only the ones in `ADMIN_IDS` get in. It has ids of accounts and never emails, because an email can pass to someone else. The login page shows the id of who isn't in the list yet.
 
+Creating an app, its keys and how people log in ask for the password again in the ARTA account, which counts for 15 minutes.
+
 ## Settings
 
 All of them, with what they do, are in [.env.example](.env.example).
