@@ -60,7 +60,7 @@ def _reason(response: httpx.Response) -> str | None:
         return None
 
 
-_PATH = re.compile(r"(/[A-Za-z0-9_:@-][A-Za-z0-9_.:@-]*)+")
+_PATH = re.compile(r"(?:/[A-Za-z0-9_:@-][A-Za-z0-9_.:@-]{0,99}){1,8}")
 
 
 async def ask(
@@ -72,7 +72,7 @@ async def ask(
     json: Any = None,
     params: dict[str, Any] | None = None,
 ) -> Any:
-    # The entrypoints already check each part. Here, nothing leaves the path of the service
+    # The entrypoints already check each part. Here, nothing leaves the service
     if not _PATH.fullmatch(path):
         raise NotFound()
     url, key, secret = _settings(service)
