@@ -17,7 +17,7 @@ def _is_on(name: str, default: bool = False) -> bool:
 
 class Config:
     ENVIRONMENT = _text("ENVIRONMENT", "DEV")
-    VERSION = "0.1.0"
+    VERSION = "0.2.0"
 
     HOST = _text("APPLICATION_HOST", "127.0.0.1")
     PORT = int(_text("APPLICATION_PORT", "3000"))
@@ -54,6 +54,10 @@ class Config:
     CREDITS_URL = _text("ARTA_CREDITS_URL").rstrip("/")
     CREDITS_ADMIN_KEY = _text("ARTA_CREDITS_ADMIN_KEY")
     CREDITS_BYPASS_SECRET = _text("ARTA_CREDITS_BYPASS_SECRET")
+    # The API of ARTA.SSO, where the apps and their logins are
+    LOGINS_URL = _text("ARTA_SSO_API_URL").rstrip("/")
+    LOGINS_ADMIN_KEY = _text("ARTA_SSO_ADMIN_KEY")
+    LOGINS_BYPASS_SECRET = _text("ARTA_SSO_API_BYPASS_SECRET")
     FLAGS_URL = _text("ARTA_FLAGS_URL").rstrip("/")
     FLAGS_ADMIN_KEY = _text("ARTA_FLAGS_ADMIN_KEY")
     FLAGS_BYPASS_SECRET = _text("ARTA_FLAGS_BYPASS_SECRET")
