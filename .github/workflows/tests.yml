@@ -1,0 +1,70 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s
+          --health-retries 20
+    steps:
+      # actions/checkout can't read the format of this repository
+      - name: Get the code
+        run: |
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet origin "$GITHUB_REF"
+          git -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+      - run: pipx install uv==0.11.32
+      - run: uv sync --locked --python 3.12
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - name: requirements.txt is the one of uv.lock
+        run: uv export --no-dev --no-hashes --no-header -q | diff - requirements.txt
+      - run: uv run pytest --cov
+      - name: Show the coverage in the report
+        if: always()
+        run: |
+          {
+            echo "## Test coverage"
+            uv run coverage report --format=markdown --skip-covered --sort=cover
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # actions/checkout can't read the format of this repository
+      - name: Get the code
+        run: |
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet origin "$GITHUB_REF"
+          git -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+      - name: It starts, without root and with a read-only disk
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: It answers, and nobody gets in without a login
+        run: |
+          curl -fsS http://localhost:3000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/apps)" = 401
+          test "$(docker compose exec -T api id -u)" = 1000
+      - name: What it said
+        if: failure()
+        run: docker compose logs --tail 100

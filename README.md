@@ -1,0 +1,34 @@
+# ARTA.Backoffice.API
+
+The server of the backoffice of the ARTA projects: one place to register an app, give it keys, change its credits and limits, turn its features on and off, and see how much it uses. The site is [ARTA.Backoffice.WEB](https://github.com/ArielMAJ/ARTA.Backoffice.WEB).
+
+It has no data of its own. It knows who is asking, and asks the services that every app uses:
+
+| Service | What the backoffice changes there |
+|---|---|
+| [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO) | nothing: it is only the login. The apps that use it are changed in its own page |
+| [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | apps and keys, prices, limits, and the credits of each owner |
+| [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | apps and keys, and the features of each app |
+
+How it works inside: [docs/architecture.md](docs/architecture.md).
+
+## Start
+
+```bash
+cp .env.example .env   # and fill it in
+make up                # http://localhost:3000/health
+```
+
+Without Docker: `make install` and `make run`, with a Redis. `make check` runs the tests, which need only Redis.
+
+## Who gets in
+
+People log in with their ARTA account, and only the ones in `ADMIN_IDS` get in. It has ids of accounts and never emails, because an email can pass to someone else. The login page shows the id of who isn't in the list yet.
+
+## Settings
+
+All of them, with what they do, are in [.env.example](.env.example).
+
+## Release
+
+Changes go to `dev` by pull request. A `release/x.y.z` branch goes to `main`, which is production, and its tag and release come out by themselves. The version is in `pyproject.toml` and `src/config/env.py`.

@@ -1,0 +1,81 @@
+import re
+from typing import Annotated
+from urllib.parse import quote
+
+from fastapi import APIRouter, Query, Request, Response
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
+
+from src.config.env import Config
+from src.services import session, sso
+from src.services.access import (
+    BROWSER,
+    SESSION,
+    CurrentAdmin,
+    delete_cookie,
+    set_cookie,
+)
+from src.utils.rate_limits import address_of, consume
+
+router = APIRouter(tags=["Login"])
+
+PAGE = re.compile(r"(/[A-Za-z0-9_-]+)*/?")
+"""Only pages of the app, or the login would send people to other sites"""
+
+Text = Annotated[str, Query(max_length=2000)]
+
+
+def _to_app(page: str) -> RedirectResponse:
+    return RedirectResponse(Config.APP_URL + page, 303)
+
+
+@router.get("/login")
+async def begin(request: Request, return_to: Text = "/") -> RedirectResponse:
+    """Sends the person to the ARTA account."""
+    await consume("login", address_of(request))
+    beginning = await sso.begin(return_to if PAGE.fullmatch(return_to) else "/")
+    response = RedirectResponse(beginning.url, 303)
+    set_cookie(response, BROWSER, beginning.browser, sso.WAIT_SECONDS)
+    return response
+
+
+@router.get(sso.CALLBACK)
+async def finish(
+    request: Request, state: Text = "", code: Text = "", iss: Text = ""
+) -> RedirectResponse:
+    """Where the person comes back to."""
+    await consume("login", address_of(request))
+    try:
+        browser = request.cookies.get(BROWSER, "")
+        person, return_to = await sso.finish(state, code, iss, browser)
+    except sso.LoginFailed as error:
+        sso.log_failure(error)
+        response = _to_app("/login#problem=LOGIN_FAILED")
+        delete_cookie(response, BROWSER)
+        return response
+    if person.id in Config.ADMIN_IDS:
+        response = _to_app(return_to)
+        set_cookie(response, SESSION, await session.start(person), session.LONGEST)
+    else:
+        # With the id, which is what goes in the settings to let someone in
+        response = _to_app(f"/login#problem=NOT_ADMIN&id={quote(person.id)}")
+    delete_cookie(response, BROWSER)
+    return response
+
+
+class Me(BaseModel):
+    id: str
+    name: str
+    sso_url: str
+    """Where the types of login and the keys of each app are"""
+
+
+@router.get("/me")
+async def me(admin: CurrentAdmin) -> Me:
+    return Me(id=admin.id, name=admin.name, sso_url=Config.SSO_URL)
+
+
+@router.post("/logout", status_code=204)
+async def log_out(request: Request, response: Response, _: CurrentAdmin) -> None:
+    await session.end(request.cookies.get(SESSION, ""))
+    delete_cookie(response, SESSION)
