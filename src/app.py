@@ -8,7 +8,7 @@ from loguru import logger
 from starlette.exceptions import HTTPException
 
 from src.config.env import Config
-from src.entrypoints import apps, credits, flags, login, monitoring
+from src.entrypoints import apps, credits, flags, login, logins, monitoring
 from src.exceptions import errors
 from src.middleware.protection import Protection
 
@@ -48,7 +48,7 @@ def get_app() -> FastAPI:
     app.add_exception_handler(errors.ApiError, errors.on_api_error)
     app.add_exception_handler(RequestValidationError, errors.on_wrong_input)
     app.add_exception_handler(HTTPException, errors.on_http_error)
-    for part in (monitoring, login, apps, flags, credits):
+    for part in (monitoring, login, apps, flags, credits, logins):
         app.include_router(part.router)
     for name in NEEDED:
         if not getattr(Config, name):

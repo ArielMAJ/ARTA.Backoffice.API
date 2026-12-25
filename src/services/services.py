@@ -3,6 +3,7 @@ The services that every app uses. Each one says which projects it has, and does 
 this one asks as if it were the project.
 """
 
+import re
 from enum import StrEnum
 from typing import Any
 
@@ -17,6 +18,7 @@ from src.services import http
 class Service(StrEnum):
     CREDITS = "credits"
     FLAGS = "flags"
+    LOGINS = "logins"
 
 
 def _settings(service: Service) -> tuple[str, str, str]:
@@ -26,7 +28,39 @@ def _settings(service: Service) -> tuple[str, str, str]:
             Config.CREDITS_ADMIN_KEY,
             Config.CREDITS_BYPASS_SECRET,
         )
+    if service is Service.LOGINS:
+        return Config.LOGINS_URL, Config.LOGINS_ADMIN_KEY, Config.LOGINS_BYPASS_SECRET
     return Config.FLAGS_URL, Config.FLAGS_ADMIN_KEY, Config.FLAGS_BYPASS_SECRET
+
+
+def in_use() -> list[Service]:
+    """The logins only appear once their settings are there."""
+    return [
+        one for one in Service if one is not Service.LOGINS or Config.LOGINS_ADMIN_KEY
+    ]
+
+
+# What ARTA.SSO says that is wrong, which the app explains
+_WRONG = {
+    "id": "WRONG_ID",
+    "name": "WRONG_NAME",
+    "url": "WRONG_ADDRESS",
+    "methods": "WRONG_LOGINS",
+    "redirects": "WRONG_RETURN",
+    "login_url": "WRONG_START",
+    "keys": "TOO_MANY_KEYS",
+    "last_key": "LAST_KEY",
+}
+
+
+def _reason(response: httpx.Response) -> str | None:
+    try:
+        return _WRONG.get(response.json()["detail"][0]["type"])
+    except (ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
+_PATH = re.compile(r"(?:/[A-Za-z0-9_:@-][A-Za-z0-9_.:@-]{0,99}){1,8}")
 
 
 async def ask(
@@ -38,6 +72,9 @@ async def ask(
     json: Any = None,
     params: dict[str, Any] | None = None,
 ) -> Any:
+    # The entrypoints already check each part. Here, nothing leaves the service
+    if not _PATH.fullmatch(path):
+        raise NotFound()
     url, key, secret = _settings(service)
     down = Unavailable(code="SERVICE_UNAVAILABLE", service=service)
     if not url:
@@ -63,8 +100,9 @@ async def ask(
         case 404:
             raise NotFound()
         case 409:
-            raise Conflict()
+            raise Conflict(code=_reason(response))
         case 422:
-            raise ApiError("Check the fields.", code="WRONG_INPUT", status=422)
+            code = _reason(response) or "WRONG_INPUT"
+            raise ApiError("Check the fields.", code=code, status=422)
     logger.error(f"{service} answered {response.status_code} to {method}")
     raise down

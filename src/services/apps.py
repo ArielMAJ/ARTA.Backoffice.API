@@ -4,7 +4,7 @@ import asyncio
 from typing import Any
 
 from src.exceptions.errors import ApiError, Conflict
-from src.services.services import Service, ask
+from src.services.services import Service, ask, in_use
 
 
 async def _projects_of(service: Service) -> dict[str, Any] | None:
@@ -16,10 +16,11 @@ async def _projects_of(service: Service) -> dict[str, Any] | None:
 
 
 async def every() -> dict[str, Any]:
+    services = in_use()
     found = dict(
         zip(
-            Service,
-            await asyncio.gather(*(_projects_of(one) for one in Service)),
+            services,
+            await asyncio.gather(*(_projects_of(one) for one in services)),
             strict=True,
         )
     )
@@ -29,19 +30,25 @@ async def every() -> dict[str, Any]:
             {"id": id, **{name: (all or {}).get(id) for name, all in found.items()}}
             for id in ids
         ],
+        "services": services,
         "unavailable": [name for name, all in found.items() if all is None],
     }
 
 
-async def add(id: str, services: list[Service], by: str) -> dict[str, str]:
+async def add(
+    id: str, services: list[Service], by: str, name: str = "", url: str = ""
+) -> dict[str, str]:
     """
     The first key of each service. If one refuses, the others stay, and it can be tried
     again only with the one that is missing.
     """
     keys: dict[str, str] = {}
     for service in services:
+        new = {"id": id, "by": by}
+        if service is Service.LOGINS:
+            new |= {"name": name, "url": url}
         try:
-            made = await ask(service, "POST", "/projects", json={"id": id, "by": by})
+            made = await ask(service, "POST", "/projects", json=new)
         except ApiError as error:
             if not keys:
                 raise
