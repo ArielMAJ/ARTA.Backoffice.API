@@ -1,9 +1,10 @@
 import re
+from html import escape
 from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Query, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
 from src.config.env import Config
@@ -25,8 +26,17 @@ PAGE = re.compile(r"(/[A-Za-z0-9_-]+)*/?")
 Text = Annotated[str, Query(max_length=2000)]
 
 
-def _to_app(page: str) -> RedirectResponse:
-    return RedirectResponse(Config.APP_URL + page, 303)
+def _to_app(page: str) -> HTMLResponse:
+    """
+    A page that opens the app. A redirect would still be part of the form of the ARTA
+    account, and browsers only let that form end in this address, not in another one.
+    """
+    address = escape(Config.APP_URL + page)
+    return HTMLResponse(
+        "<!doctype html><title>ARTA</title>"
+        f'<meta http-equiv="refresh" content="0;url={address}">'
+        f'<a href="{address}">ARTA Backoffice</a>'
+    )
 
 
 @router.get("/login")
@@ -39,10 +49,10 @@ async def begin(request: Request, return_to: Text = "/") -> RedirectResponse:
     return response
 
 
-@router.get(sso.CALLBACK)
+@router.get(sso.CALLBACK, response_class=HTMLResponse)
 async def finish(
     request: Request, state: Text = "", code: Text = "", iss: Text = ""
-) -> RedirectResponse:
+) -> HTMLResponse:
     """Where the person comes back to."""
     await consume("login", address_of(request))
     try:
