@@ -3,6 +3,7 @@ The services that every app uses. Each one says which projects it has, and does 
 this one asks as if it were the project.
 """
 
+import re
 from enum import StrEnum
 from typing import Any
 
@@ -59,6 +60,9 @@ def _reason(response: httpx.Response) -> str | None:
         return None
 
 
+_PATH = re.compile(r"(/[A-Za-z0-9_:@-][A-Za-z0-9_.:@-]*)+")
+
+
 async def ask(
     service: Service,
     method: str,
@@ -68,6 +72,9 @@ async def ask(
     json: Any = None,
     params: dict[str, Any] | None = None,
 ) -> Any:
+    # The entrypoints already check each part. Here, nothing leaves the path of the service
+    if not _PATH.fullmatch(path):
+        raise NotFound()
     url, key, secret = _settings(service)
     down = Unavailable(code="SERVICE_UNAVAILABLE", service=service)
     if not url:

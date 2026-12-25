@@ -4,6 +4,8 @@ import httpx
 import pytest
 
 from src.config.env import Config
+from src.exceptions.errors import NotFound
+from src.services.services import Service, ask
 
 HERE = "https://api.test/login/arta"
 WHAT = {
@@ -103,3 +105,12 @@ async def test_nobody_locks_the_backoffice_from_inside(admin, world):
     world.answers["logins", "/projects/backoffice"] = httpx.Response(204)
     fine = await admin.ask("PUT", "/apps/backoffice/logins", json=own)
     assert fine.status_code == 204
+
+
+@pytest.mark.parametrize(
+    "path", ["", "/..", "/a/../b", "//evil.test", "/a?b=1", "/a%2Fb"]
+)
+async def test_nothing_leaves_the_service(world, path):
+    with pytest.raises(NotFound):
+        await ask(Service.LOGINS, "GET", path)
+    assert not world.asked
