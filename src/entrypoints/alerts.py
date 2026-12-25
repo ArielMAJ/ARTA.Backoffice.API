@@ -1,6 +1,6 @@
 """
-When the owner gets an email about new accounts, traffic and errors. ARTA.Notifications
-checks the values, and sends the emails.
+When the owner gets an email about new accounts, traffic and errors. ARTA.Alerts checks
+the values, and sends the emails.
 """
 
 from typing import Any
@@ -22,7 +22,7 @@ async def _ask(method: str, json: Any = None) -> dict[str, Any]:
     try:
         return await ask(Own.ALERTS, method, "/alerts", json=json)
     except NotFound:
-        # A version from before the alerts
+        # Another service is in that address
         raise not_set from None
 
 
