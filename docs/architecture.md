@@ -11,6 +11,7 @@ flowchart LR
     api -->|admin key| credits[ARTA.Credits]
     api -->|admin key| flags[ARTA.Flags]
     api -->|admin key| sso
+    api -->|admin key| notifications[ARTA.Notifications]
     apps[Each app] -->|its own key| credits
     apps -->|its own key| flags
 ```
@@ -23,14 +24,14 @@ Apps never talk to the backoffice, and go on without it. If it stops, only chang
 flowchart TB
     subgraph api [ARTA.Backoffice.API]
         protection[protection<br>size, limits, headers] --> entrypoints
-        entrypoints[entrypoints<br>login, apps, flags, credits] --> access[access<br>who is asking]
+        entrypoints[entrypoints<br>login, apps, flags, credits, alerts] --> access[access<br>who is asking]
         access --> session[session]
         entrypoints --> sso_client[sso<br>OpenID Connect]
         entrypoints --> services[services<br>one client for all]
     end
     session --> redis[(Redis)]
     sso_client --> redis
-    services --> others[Credits, Flags and SSO]
+    services --> others[Credits, Flags, SSO and Notifications]
 ```
 
 There is no database. Redis has the logins, and everything else belongs to a service, so there are never two versions of the same thing.
