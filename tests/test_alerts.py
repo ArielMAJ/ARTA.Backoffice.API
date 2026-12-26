@@ -1,4 +1,4 @@
-"""If the owner gets an email at each new account, which ARTA.SSO keeps."""
+"""Which emails the owner gets, which ARTA.SSO keeps."""
 
 import httpx
 import pytest
@@ -60,3 +60,9 @@ async def test_only_on_or_off(admin, world, wrong):
     """And never who changed it, which the browser doesn't say."""
     assert (await admin.ask("PUT", "/alerts", json=wrong)).status_code == 422
     assert not world.asked
+
+
+async def test_each_one_changes_alone(admin, world):
+    world.answers["logins", "/alerts"] = httpx.Response(200, json={})
+    await admin.ask("PUT", "/alerts", json={"limits": True})
+    assert world.asked[-1][-1] == {"limits": True, "by": "arta:ada"}
