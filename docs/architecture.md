@@ -11,7 +11,7 @@ flowchart LR
     api -->|admin key| credits[ARTA.Credits]
     api -->|admin key| flags[ARTA.Flags]
     api -->|admin key| sso
-    api -->|admin key| notifications[ARTA.Notifications]
+    api -->|admin key| alerts[ARTA.Alerts]
     apps[Each app] -->|its own key| credits
     apps -->|its own key| flags
 ```
@@ -31,7 +31,7 @@ flowchart TB
     end
     session --> redis[(Redis)]
     sso_client --> redis
-    services --> others[Credits, Flags, SSO and Notifications]
+    services --> others[Credits, Flags, SSO and Alerts]
 ```
 
 There is no database. Redis has the logins, and everything else belongs to a service, so there are never two versions of the same thing.

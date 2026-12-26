@@ -1,4 +1,4 @@
-"""When the owner gets an email, which ARTA.Notifications keeps."""
+"""When the owner gets an email, which ARTA.Alerts keeps."""
 
 import httpx
 import pytest
@@ -11,7 +11,7 @@ FOUND = {**RULES, "to": "me@example.com", "signups_so_far": 3}
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch):
-    monkeypatch.setattr(Config, "ALERTS_URL", "http://notifications")
+    monkeypatch.setattr(Config, "ALERTS_URL", "http://alerts")
     monkeypatch.setattr(Config, "ALERTS_ADMIN_KEY", "alerts-key")
 
 
@@ -22,13 +22,13 @@ async def test_nothing_without_a_login(browser, world, method):
 
 
 async def test_shows_and_changes(admin, world):
-    world.answers["notifications", "/alerts"] = httpx.Response(200, json=FOUND)
+    world.answers["alerts", "/alerts"] = httpx.Response(200, json=FOUND)
     assert (await admin.ask("GET", "/alerts")).json() == FOUND
     changed = await admin.ask("PUT", "/alerts", json={**RULES, "changed_by": "x"})
     assert changed.json() == FOUND
     # Who changed it is never what the browser says
     sent = {**RULES, "changed_by": "arta:ada"}
-    assert world.asked[-1] == ("notifications", "PUT", "/alerts", sent)
+    assert world.asked[-1] == ("alerts", "PUT", "/alerts", sent)
     assert world.headers[-1]["api-key"] == "alerts-key"
 
 
@@ -39,7 +39,7 @@ async def test_another_site_cant_change_them(admin, world):
 
 
 async def test_says_when_they_arent_set(admin, world, monkeypatch):
-    world.answers["notifications", "/alerts"] = httpx.Response(404)
+    world.answers["alerts", "/alerts"] = httpx.Response(404)
     old = await admin.ask("GET", "/alerts")
     monkeypatch.setattr(Config, "ALERTS_ADMIN_KEY", "")
     empty = await admin.ask("GET", "/alerts")
@@ -52,7 +52,7 @@ async def test_says_when_they_arent_set(admin, world, monkeypatch):
     ("status", "code"), [(422, "WRONG_INPUT"), (401, "SERVICE_UNAVAILABLE")]
 )
 async def test_what_is_refused(admin, world, status, code):
-    world.answers["notifications", "/alerts"] = httpx.Response(status, json={})
+    world.answers["alerts", "/alerts"] = httpx.Response(status, json={})
     answer = await admin.ask("PUT", "/alerts", json=RULES)
     assert answer.json()["error"]["code"] == code
 

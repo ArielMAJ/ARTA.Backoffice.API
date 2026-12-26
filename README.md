@@ -9,7 +9,7 @@ It has no data of its own. It knows who is asking, and asks the services that ev
 | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO) | apps and keys, how people log in to each one, and where they come back to |
 | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | apps and keys, prices, limits, and the credits of each owner |
 | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | apps and keys, and the features of each app |
-| [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) | when an email tells about new accounts, traffic and errors |
+| [ARTA.Alerts](https://github.com/ArielMAJ/ARTA.Alerts) | when an email tells about new accounts, traffic and errors |
 
 How it works inside: [docs/architecture.md](docs/architecture.md).
 
