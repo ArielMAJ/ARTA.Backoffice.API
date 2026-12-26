@@ -17,7 +17,7 @@ def _is_on(name: str, default: bool = False) -> bool:
 
 class Config:
     ENVIRONMENT = _text("ENVIRONMENT", "DEV")
-    VERSION = "0.4.0"
+    VERSION = "0.7.0"
 
     HOST = _text("APPLICATION_HOST", "127.0.0.1")
     PORT = int(_text("APPLICATION_PORT", "3000"))
