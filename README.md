@@ -6,7 +6,7 @@ It has no data of its own. It knows who is asking, and asks the services that ev
 
 | Service | What the backoffice changes there |
 |---|---|
-| [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO) | apps and keys, how people log in to each one, where they come back to, and if an email tells about each new account |
+| [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO) | apps and keys, how people log in to each one, where they come back to, and if emails tell about new accounts and limits that were reached |
 | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | apps and keys, prices, limits, and the credits of each owner |
 | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | apps and keys, and the features of each app |
 
