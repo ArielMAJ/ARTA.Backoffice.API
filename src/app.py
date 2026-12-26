@@ -40,7 +40,7 @@ def get_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=[Config.APP_URL],
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Content-Type"],
         expose_headers=["Retry-After"],
         max_age=7200,

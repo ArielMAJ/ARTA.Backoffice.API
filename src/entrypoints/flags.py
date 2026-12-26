@@ -27,6 +27,11 @@ async def change_flag(
     return await ask(Service.FLAGS, "PUT", f"/flags/{key}", project=app, json=body)
 
 
+@router.delete("/{key}", status_code=204)
+async def delete_flag(_: CurrentAdmin, app: AppId, key: Key) -> None:
+    await ask(Service.FLAGS, "DELETE", f"/flags/{key}", project=app)
+
+
 @router.get("/{key}/changes")
 async def get_changes(_: CurrentAdmin, app: AppId, key: Key) -> list[dict]:
     return await ask(Service.FLAGS, "GET", f"/flags/{key}/changes", project=app)
