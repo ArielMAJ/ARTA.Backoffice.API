@@ -58,10 +58,6 @@ class Config:
     LOGINS_URL = _text("ARTA_SSO_API_URL").rstrip("/")
     LOGINS_ADMIN_KEY = _text("ARTA_SSO_ADMIN_KEY")
     LOGINS_BYPASS_SECRET = _text("ARTA_SSO_API_BYPASS_SECRET")
-    # ARTA.Alerts, which tells the owner about new accounts and spikes
-    ALERTS_URL = _text("ARTA_ALERTS_URL").rstrip("/")
-    ALERTS_ADMIN_KEY = _text("ARTA_ALERTS_ADMIN_KEY")
-    ALERTS_BYPASS_SECRET = _text("ARTA_ALERTS_BYPASS_SECRET")
     FLAGS_URL = _text("ARTA_FLAGS_URL").rstrip("/")
     FLAGS_ADMIN_KEY = _text("ARTA_FLAGS_ADMIN_KEY")
     FLAGS_BYPASS_SECRET = _text("ARTA_FLAGS_BYPASS_SECRET")
