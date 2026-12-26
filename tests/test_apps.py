@@ -19,6 +19,7 @@ async def test_nothing_without_a_login(browser, world):
         ("POST", "/apps/a/flags/keys/1/revoke"),
         ("GET", "/apps/a/flags"),
         ("PUT", "/apps/a/flags/x"),
+        ("DELETE", "/apps/a/flags/x"),
         ("GET", "/apps/a/flags/x/changes"),
         ("GET", "/apps/a/credits/rules"),
         ("PUT", "/apps/a/credits/rules"),
@@ -117,6 +118,29 @@ async def test_changes_say_who_and_where(admin, world):
     assert gift.status_code == 204
     assert world.asked[-1][3] == {"amount": 5, "given_by": "arta:ada"}
     assert {headers["x-project"] for headers in world.headers} == {"gestao"}
+
+
+async def test_deletes_a_feature(admin, world):
+    path = "/apps/gestao/flags/old"
+    # The browser asks first, as the site is in another address
+    asked = await admin.client.options(
+        path,
+        headers={
+            "Origin": "https://app.test",
+            "Access-Control-Request-Method": "DELETE",
+        },
+    )
+    assert asked.status_code == 200
+    evil = await admin.ask("DELETE", path, "https://evil.com")
+    assert evil.status_code == 403
+    assert not world.asked
+
+    world.answers["flags", "/flags/old"] = httpx.Response(204)
+    assert (await admin.ask("DELETE", path)).status_code == 204
+    assert world.asked == [("flags", "DELETE", "/flags/old", {})]
+    assert world.headers[-1]["x-project"] == "gestao"
+    world.answers["flags", "/flags/old"] = ok({"detail": "none"}, 404)
+    assert (await admin.ask("DELETE", path)).status_code == 404
 
 
 async def test_an_owner_comes_with_its_history(admin, world):
