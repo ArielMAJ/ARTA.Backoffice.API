@@ -98,9 +98,11 @@ class Browser:
             base_url="https://api.test",
         )
 
-    async def begin(self, page: str = "/") -> dict[str, str]:
+    async def begin(self, page: str = "/", again: bool = False) -> dict[str, str]:
         """What the ARTA account receives."""
-        sent = await self.client.get("/login", params={"return_to": page})
+        sent = await self.client.get(
+            "/login", params={"return_to": page, "again": again}
+        )
         assert sent.status_code == 303
         where = urlsplit(sent.headers["location"])
         assert (where.netloc, where.path) == ("sso.test", "/oauth/authorize")
@@ -117,6 +119,7 @@ class Browser:
             "sub": id,
             "name": "Ada Admin",
             "nonce": asked["nonce"],
+            "auth_time": now,
             **claims,
         }
 

@@ -21,7 +21,15 @@ class Service(StrEnum):
     LOGINS = "logins"
 
 
-def _settings(service: Service) -> tuple[str, str, str]:
+class Own(StrEnum):
+    """What is of the whole platform, and not of each app."""
+
+    ALERTS = "alerts"
+
+
+def _settings(service: Service | Own) -> tuple[str, str, str]:
+    if service is Own.ALERTS:
+        return Config.ALERTS_URL, Config.ALERTS_ADMIN_KEY, Config.ALERTS_BYPASS_SECRET
     if service is Service.CREDITS:
         return (
             Config.CREDITS_URL,
@@ -50,6 +58,8 @@ _WRONG = {
     "login_url": "WRONG_START",
     "keys": "TOO_MANY_KEYS",
     "last_key": "LAST_KEY",
+    "emails": "WRONG_EMAILS",
+    "limits": "WRONG_LIMITS",
 }
 
 
@@ -64,7 +74,7 @@ _PATH = re.compile(r"(?:/[A-Za-z0-9_:@-][A-Za-z0-9_.:@-]{0,99}){1,8}")
 
 
 async def ask(
-    service: Service,
+    service: Service | Own,
     method: str,
     path: str,
     *,

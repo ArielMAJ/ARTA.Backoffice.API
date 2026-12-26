@@ -42,12 +42,14 @@ class Session:
     id: str
     name: str
     began: int
+    proved_at: int = 0
+    """When this person last wrote the password"""
 
 
 async def start(person: Person) -> str:
     """What goes in the cookie."""
     secret = secrets.token_urlsafe(32)
-    session = Session(person.id, person.name, int(time.time()))
+    session = Session(person.id, person.name, int(time.time()), person.proved_at)
     name, text = redis.place("session", secret), json.dumps(asdict(session))
     await redis.ask(lambda db: db.set(name, text, ex=IDLE))
     await redis.ask(lambda db: db.set(f"backoffice:of:{person.id}", name, ex=IDLE))
