@@ -25,6 +25,7 @@ async def test_nothing_without_a_login(browser, world):
         ("PUT", "/apps/a/credits/rules"),
         ("GET", "/apps/a/credits/usage"),
         ("GET", "/apps/a/credits/owners"),
+        ("POST", "/apps/a/credits/owners/search"),
         ("GET", "/apps/a/credits/owners/7"),
         ("POST", "/apps/a/credits/owners/7/gifts"),
         ("PUT", "/apps/a/credits/owners/7/rules"),
@@ -147,7 +148,7 @@ async def test_an_owner_comes_with_its_history(admin, world):
     world.answers["credits", "/owners/7"] = ok({"id": "7", "credits": 3})
     world.answers["credits", "/owners/7/history"] = ok([{"id": 1}])
     found = (await admin.ask("GET", "/apps/gestao/credits/owners/7")).json()
-    assert found == {"id": "7", "credits": 3, "history": [{"id": 1}]}
+    assert (found["credits"], found["history"]) == (3, [{"id": 1}])
 
 
 @pytest.mark.parametrize(

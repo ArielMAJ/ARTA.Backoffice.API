@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable
 from html import unescape
 from urllib.parse import parse_qs, urlsplit
 
@@ -42,7 +43,8 @@ class World:
     def __init__(self) -> None:
         self.asked: list[tuple[str, str, str, dict]] = []
         self.headers: list[httpx.Headers] = []
-        self.answers: dict[tuple[str, str], httpx.Response | Exception] = {}
+        self.answers: dict[tuple[str, str], httpx.Response | Exception | Callable] = {}
+        self.queries: dict[tuple[str, str], dict[str, list[str]]] = {}
         self.claims: dict = {}
         self.signs = KEY
         self.algorithm = "RS256"
@@ -56,8 +58,12 @@ class World:
         self.asked.append((host, request.method, path, body))
         self.headers.append(request.headers)
         found = self.answers.get((host, path), httpx.Response(200, json=[]))
+        if request.url.query:
+            self.queries[host, path] = parse_qs(request.url.query.decode())
         if isinstance(found, Exception):
             raise found
+        if callable(found):
+            return found(request)
         return found
 
     def _sso(self, request: httpx.Request) -> httpx.Response:
