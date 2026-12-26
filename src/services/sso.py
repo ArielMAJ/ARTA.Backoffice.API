@@ -5,6 +5,7 @@ for the browser that began it, and `nonce` for the answer that was asked.
 
 import json
 import secrets
+import time
 from base64 import urlsafe_b64encode
 from dataclasses import dataclass
 from hashlib import sha256
@@ -21,6 +22,8 @@ from src.utils import redis
 
 WAIT_SECONDS = 60 * 60
 """For the person to log in there, and confirm the email if it is a new account"""
+LEEWAY_SECONDS = 30
+"""Between the clock there and the one here"""
 ALGORITHMS = ("ES256", "RS256")
 CALLBACK = "/login/arta"
 
@@ -34,6 +37,8 @@ class Person:
     id: str
     """It never changes, and is of nobody else"""
     name: str
+    proved_at: int = 0
+    """When the password was written there, in seconds"""
 
 
 @dataclass(frozen=True)
@@ -44,7 +49,8 @@ class Beginning:
     """Goes in a cookie. Only the browser that has it can finish"""
 
 
-async def begin(return_to: str) -> Beginning:
+async def begin(return_to: str, again: bool = False) -> Beginning:
+    """With `again`, the password is asked even to who is logged in there."""
     state, nonce, browser = (secrets.token_urlsafe(32) for _ in range(3))
     verifier = secrets.token_urlsafe(48)
     kept = {
@@ -52,6 +58,7 @@ async def begin(return_to: str) -> Beginning:
         "nonce": nonce,
         "verifier": verifier,
         "return_to": return_to,
+        "after": int(time.time()) if again else 0,
     }
     name, text = redis.place("begun", state), json.dumps(kept)
     await redis.ask(lambda db: db.set(name, text, ex=WAIT_SECONDS))
@@ -67,6 +74,7 @@ async def begin(return_to: str) -> Beginning:
         "code_challenge_method": "S256",
         # A login there from days ago isn't enough to change every app
         "max_age": Config.MAX_MINUTES * 60,
+        **({"prompt": "login"} if again else {}),
     }
     return Beginning(f"{Config.SSO_URL}/oauth/authorize?{urlencode(query)}", browser)
 
@@ -91,7 +99,12 @@ async def finish(
         raise LoginFailed("it came from another login")
     tokens = await _exchange(code, kept["verifier"])
     claims = await _check(str(tokens.get("id_token", "")), kept["nonce"])
-    person = Person(id=claims["sub"], name=str(claims.get("name") or "")[:255])
+    proved_at = int(claims.get("auth_time") or 0)
+    # The address can be changed on the way there, to not ask for the password
+    if proved_at < kept["after"] - LEEWAY_SECONDS:
+        raise LoginFailed("the password was not asked again")
+    name = str(claims.get("name") or "")[:255]
+    person = Person(claims["sub"], name, proved_at)
     return person, kept["return_to"]
 
 
@@ -132,7 +145,7 @@ async def _check(id_token: str, nonce: str) -> dict[str, Any]:
             algorithms=[header["alg"]],
             audience=Config.SSO_CLIENT_ID,
             issuer=Config.SSO_URL,
-            leeway=30,
+            leeway=LEEWAY_SECONDS,
             options={"require": ["exp", "iat", "iss", "aud", "sub", "nonce"]},
         )
     except (httpx.HTTPError, ValueError, KeyError, jwt.PyJWTError) as error:

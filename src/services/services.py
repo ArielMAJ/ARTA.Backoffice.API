@@ -58,6 +58,8 @@ _WRONG = {
     "login_url": "WRONG_START",
     "keys": "TOO_MANY_KEYS",
     "last_key": "LAST_KEY",
+    "emails": "WRONG_EMAILS",
+    "limits": "WRONG_LIMITS",
 }
 
 

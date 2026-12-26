@@ -6,7 +6,7 @@ from fastapi import APIRouter, Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.services import apps, logins
-from src.services.access import CurrentAdmin
+from src.services.access import CurrentAdmin, ProvedAdmin
 from src.services.services import Service, ask
 from src.utils.rate_limits import consume
 
@@ -31,7 +31,7 @@ async def every(_: CurrentAdmin) -> dict[str, Any]:
 
 
 @router.post("", status_code=201)
-async def add(admin: CurrentAdmin, new: AppIn) -> dict[str, str]:
+async def add(admin: ProvedAdmin, new: AppIn) -> dict[str, str]:
     """Answers the key of each service, which can't be seen again."""
     await consume("key", admin.id)
     services = list(dict.fromkeys(new.services))
@@ -39,7 +39,7 @@ async def add(admin: CurrentAdmin, new: AppIn) -> dict[str, str]:
 
 
 @router.post("/{app}/{service}/keys", status_code=201)
-async def add_key(admin: CurrentAdmin, app: AppId, service: Service) -> dict[str, Any]:
+async def add_key(admin: ProvedAdmin, app: AppId, service: Service) -> dict[str, Any]:
     await consume("key", admin.id)
     path = f"/projects/{app}/keys"
     return await ask(service, "POST", path, json={"by": admin.by})
@@ -47,7 +47,7 @@ async def add_key(admin: CurrentAdmin, app: AppId, service: Service) -> dict[str
 
 @router.post("/{app}/{service}/keys/{key_id}/revoke", status_code=204)
 async def revoke_key(
-    admin: CurrentAdmin, app: AppId, service: Service, key_id: int
+    admin: ProvedAdmin, app: AppId, service: Service, key_id: int
 ) -> None:
     if service is Service.LOGINS:
         logins.protect(app)

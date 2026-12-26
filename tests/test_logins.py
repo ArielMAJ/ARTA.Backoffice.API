@@ -1,5 +1,7 @@
 """How people log in to each app, which ARTA.SSO keeps."""
 
+import time
+
 import httpx
 import pytest
 
@@ -14,6 +16,14 @@ WHAT = {
     "methods": ["password", "arta"],
     "redirects": ["https://loja.test/login/arta"],
     "login_url": "",
+}
+
+ACCESS = {
+    "who_registers": "list",
+    "who_enters": "everyone",
+    "emails": ["ana@example.com"],
+    "max_accounts": 100,
+    "max_online": None,
 }
 
 
@@ -105,6 +115,64 @@ async def test_nobody_locks_the_backoffice_from_inside(admin, world):
     world.answers["logins", "/projects/backoffice"] = httpx.Response(204)
     fine = await admin.ask("PUT", "/apps/backoffice/logins", json=own)
     assert fine.status_code == 204
+    closed = {**own, "access": {**ACCESS, "who_enters": "list"}}
+    refused = await admin.ask("PUT", "/apps/backoffice/logins", json=closed)
+    assert refused.json()["error"]["code"] == "OWN_APP"
+
+
+async def test_who_gets_in(admin, world):
+    world.answers["logins", "/projects/loja"] = httpx.Response(204)
+    body = {**WHAT, "access": ACCESS}
+    assert (await admin.ask("PUT", "/apps/loja/logins", json=body)).status_code == 204
+    assert world.asked[-1][3]["access"] == ACCESS
+    for wrong in ({"who_registers": "me"}, {"max_online": "many"}, {"emails": None}):
+        body = {**WHAT, "access": {**ACCESS, **wrong}}
+        refused = await admin.ask("PUT", "/apps/loja/logins", json=body)
+        assert refused.status_code == 422
+    assert len(world.asked) == 1
+
+
+CHANGES = [
+    ("POST", "/apps", {"id": "loja", "services": ["flags"]}),
+    ("POST", "/apps/loja/credits/keys", {}),
+    ("POST", "/apps/loja/flags/keys/1/revoke", {}),
+    ("PUT", "/apps/loja/logins", WHAT),
+    ("PUT", "/apps/loja/logins/active", {"is_active": False}),
+]
+
+
+async def test_what_matters_most_asks_for_the_password_again(browser, world):
+    one = browser()
+    asked = await one.begin("/apps/loja/logins")
+    assert "prompt" not in asked
+    # It was already logged in there, since some time ago
+    one.who(asked, auth_time=int(time.time()) - 16 * 60)
+    await one.come_back(asked["state"])
+    for method, path, body in CHANGES:
+        refused = await one.ask(method, path, json=body)
+        assert refused.status_code == 403, path
+        assert refused.json()["error"]["code"] == "PASSWORD_AGAIN"
+    assert not world.asked
+    # The rest goes on
+    assert (await one.ask("GET", "/apps")).status_code == 200
+
+    asked = await one.begin("/apps/loja/logins", again=True)
+    assert asked["prompt"] == "login"
+    one.who(asked)
+    back = await one.come_back(asked["state"])
+    assert back == "https://app.test/apps/loja/logins"
+    world.answers["logins", "/projects/loja"] = httpx.Response(204)
+    assert (await one.ask("PUT", "/apps/loja/logins", json=WHAT)).status_code == 204
+
+
+@pytest.mark.parametrize("claims", [{"auth_time": 1}, {"auth_time": None}])
+async def test_the_password_has_to_be_really_asked(browser, world, claims):
+    """Someone takes `prompt` out of the address on the way to the ARTA account."""
+    one = browser()
+    asked = await one.begin(again=True)
+    one.who(asked, **claims)
+    where = await one.come_back(asked["state"])
+    assert where == "https://app.test/login#problem=LOGIN_FAILED"
 
 
 @pytest.mark.parametrize(
