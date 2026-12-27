@@ -1,6 +1,7 @@
 """The apps and their keys."""
 
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Path
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,7 +20,7 @@ class AppIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,40}$")]
-    services: Annotated[list[Service], Field(min_length=1, max_length=3)]
+    services: Annotated[list[Service], Field(min_length=1, max_length=4)]
     # Only for the logins
     name: Annotated[str, Field(max_length=300)] = ""
     url: Annotated[str, Field(max_length=300)] = ""
@@ -47,7 +48,7 @@ async def add_key(admin: ProvedAdmin, app: AppId, service: Service) -> dict[str,
 
 @router.post("/{app}/{service}/keys/{key_id}/revoke", status_code=204)
 async def revoke_key(
-    admin: ProvedAdmin, app: AppId, service: Service, key_id: int
+    admin: ProvedAdmin, app: AppId, service: Service, key_id: int | UUID
 ) -> None:
     if service is Service.LOGINS:
         logins.protect(app)

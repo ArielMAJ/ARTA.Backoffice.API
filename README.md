@@ -8,6 +8,7 @@ It has no data of its own. It knows who is asking, and asks the services that ev
 |---|---|
 | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO) | apps and keys, how people log in to each one, where they come back to, and if emails tell about new accounts and limits that were reached |
 | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits) | apps and keys, prices, limits, and the credits of each owner |
+| [ARTA.Billing](https://github.com/ArielMAJ/ARTA.Billing) | apps and keys, the plans with their prices and limits, coupons, and if anything is sold |
 | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags) | apps and keys, and the features of each app |
 
 How it works inside: [docs/architecture.md](docs/architecture.md).
@@ -25,7 +26,7 @@ Without Docker: `make install` and `make run`, with a Redis. `make check` runs t
 
 People log in with their ARTA account, and only the ones in `ADMIN_IDS` get in. It has ids of accounts and never emails, because an email can pass to someone else. The login page shows the id of who isn't in the list yet.
 
-Creating an app, its keys and how people log in ask for the password again in the ARTA account, which counts for 15 minutes.
+Creating an app, its keys, what it sells and how people log in ask for the password again in the ARTA account, which counts for 15 minutes.
 
 ## Settings
 
