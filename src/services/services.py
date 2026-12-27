@@ -19,6 +19,7 @@ class Service(StrEnum):
     CREDITS = "credits"
     FLAGS = "flags"
     LOGINS = "logins"
+    BILLING = "billing"
 
 
 def _settings(service: Service) -> tuple[str, str, str]:
@@ -30,14 +31,22 @@ def _settings(service: Service) -> tuple[str, str, str]:
         )
     if service is Service.LOGINS:
         return Config.LOGINS_URL, Config.LOGINS_ADMIN_KEY, Config.LOGINS_BYPASS_SECRET
+    if service is Service.BILLING:
+        return (
+            Config.BILLING_URL,
+            Config.BILLING_ADMIN_KEY,
+            Config.BILLING_BYPASS_SECRET,
+        )
     return Config.FLAGS_URL, Config.FLAGS_ADMIN_KEY, Config.FLAGS_BYPASS_SECRET
 
 
 def in_use() -> list[Service]:
-    """The logins only appear once their settings are there."""
-    return [
-        one for one in Service if one is not Service.LOGINS or Config.LOGINS_ADMIN_KEY
-    ]
+    """The ones that came after only appear once their settings are there."""
+    keys = {
+        Service.LOGINS: Config.LOGINS_ADMIN_KEY,
+        Service.BILLING: Config.BILLING_ADMIN_KEY,
+    }
+    return [one for one in Service if keys.get(one, "always")]
 
 
 # What ARTA.SSO says that is wrong, which the app explains
@@ -55,9 +64,23 @@ _WRONG = {
 }
 
 
+# And ARTA.Billing, with the same names
+_OF_BILLING = {
+    "ALREADY_OVER",
+    "CHANGED_MEANWHILE",
+    "NO_PLANS",
+    "ONE_FREE_PLAN",
+    "REPEATED_ID",
+}
+
+
 def _reason(response: httpx.Response) -> str | None:
     try:
-        return _WRONG.get(response.json()["detail"][0]["type"])
+        said = response.json()
+        if "error" in said:
+            code = said["error"]["code"]
+            return code if code in _OF_BILLING else None
+        return _WRONG.get(said["detail"][0]["type"])
     except (ValueError, KeyError, IndexError, TypeError):
         return None
 
