@@ -66,3 +66,44 @@ async def test_each_one_changes_alone(admin, world):
     world.answers["logins", "/alerts"] = httpx.Response(200, json={})
     await admin.ask("PUT", "/alerts", json={"limits": True})
     assert world.asked[-1][-1] == {"limits": True, "by": "arta:ada"}
+
+
+@pytest.fixture
+def billing(monkeypatch, world):
+    monkeypatch.setattr(Config, "BILLING_URL", "http://billing")
+    monkeypatch.setattr(Config, "BILLING_ADMIN_KEY", "billing-key")
+    world.answers["logins", "/alerts"] = httpx.Response(200, json=OFF)
+    on = httpx.Response(200, json={"payments": True})
+    world.answers["billing", "/alerts"] = on
+
+
+async def test_the_ones_about_payments_are_of_another_service(admin, world, billing):
+    everything = {**OFF, "payments": True}
+    assert (await admin.ask("GET", "/alerts")).json() == everything
+    changed = await admin.ask("PUT", "/alerts", json={"payments": False})
+    assert changed.json() == everything
+    sent = [one for one in world.asked if one[1] == "PUT"]
+    assert sent == [
+        ("billing", "PUT", "/alerts", {"payments": False, "by": "arta:ada"})
+    ]
+    await admin.ask("PUT", "/alerts", json=OFF)
+    assert [one[0] for one in world.asked if one[1] == "PUT"] == ["billing", "logins"]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(404),
+        httpx.Response(500),
+        httpx.Response(200, json={"payments": None}),
+    ],
+)
+async def test_the_others_go_on_without_the_payments(admin, world, billing, answer):
+    world.answers["billing", "/alerts"] = answer
+    assert (await admin.ask("GET", "/alerts")).json() == OFF
+
+
+async def test_payments_that_cant_be_changed(admin, world, billing):
+    world.answers["billing", "/alerts"] = httpx.Response(500)
+    refused = await admin.ask("PUT", "/alerts", json={"payments": False})
+    assert refused.status_code == 503
