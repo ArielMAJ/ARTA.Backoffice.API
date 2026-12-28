@@ -26,6 +26,7 @@ async def test_nothing_without_a_login(browser, world):
         ("POST", f"/coupons/{COUPON}/disable"),
         ("GET", "/subscribers"),
         ("GET", "/overview"),
+        ("GET", "/trials"),
     ):
         assert (await one.ask(method, URL + path, json={})).status_code == 401, path
     assert not world.asked
@@ -102,3 +103,20 @@ async def test_its_keys_have_other_ids(admin, world):
     assert gone.status_code == 204
     wrong = await admin.ask("POST", "/apps/gestao/billing/keys/..%2Fx/revoke")
     assert wrong.status_code in (404, 422)
+
+
+async def test_who_may_be_the_same_person_has_a_name(admin, world, monkeypatch):
+    monkeypatch.setattr(Config, "GESTAO_URL", "http://gestao")
+    monkeypatch.setattr(Config, "GESTAO_ADMIN_KEY", "gestao-key")
+    known, gone = COUPON, "7d6b1f0e-7a53-4a3c-9a0a-0f5f7c1f5b12"
+    alike = [{"owners": [known, gone, "not-an-id"], "began_at": []}]
+    world.answers["billing", "/trials"] = ok({"refused": {"card": 2}, "alike": alike})
+    company = f"/admin/companies/{known}"
+    world.answers["gestao", company] = ok({"name": "Guincho Boa Viagem"})
+    world.answers["gestao", f"/admin/companies/{gone}"] = httpx.Response(404, json={})
+    found = await admin.ask("GET", f"{URL}/trials")
+    assert found.json() == {
+        "refused": {"card": 2},
+        "alike": alike,
+        "names": {known: "Guincho Boa Viagem"},
+    }
