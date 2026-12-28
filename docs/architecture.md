@@ -12,6 +12,7 @@ flowchart LR
     api -->|admin key| flags[ARTA.Flags]
     api -->|admin key| billing[ARTA.Billing]
     api -->|admin key| sso
+    api -->|admin key| gestao[ARTA.Gestao.API]
     apps[Each app] -->|its own key| credits
     apps -->|its own key| flags
     apps -->|its own key| billing
@@ -25,14 +26,14 @@ Apps never talk to the backoffice, and go on without it. If it stops, only chang
 flowchart TB
     subgraph api [ARTA.Backoffice.API]
         protection[protection<br>size, limits, headers] --> entrypoints
-        entrypoints[entrypoints<br>login, apps, flags, credits, billing, alerts] --> access[access<br>who is asking]
+        entrypoints[entrypoints<br>login, apps, people, companies,<br>flags, credits, billing, alerts] --> access[access<br>who is asking]
         access --> session[session]
         entrypoints --> sso_client[sso<br>OpenID Connect]
         entrypoints --> services[services<br>one client for all]
     end
     session --> redis[(Redis)]
     sso_client --> redis
-    services --> others[Credits, Flags, Billing and SSO]
+    services --> others[Credits, Flags, Billing, SSO<br>and what only one app has]
 ```
 
 There is no database. Redis has the logins, and everything else belongs to a service, so there are never two versions of the same thing.
@@ -86,6 +87,29 @@ sequenceDiagram
 Who made the change is written by the API, whatever the site sends. Credits keep the id of the ARTA account, and features keep the name, because each app shows it to its own admins.
 
 A new key is shown once, and nobody can see it again. The service keeps only its fingerprint. When an app is created in two services and the second fails, the answer has the first key and says which one is missing.
+
+## People, and opening an app as one of them
+
+The accounts of every app are in ARTA.SSO. The companies of Gestao are in Gestao, which is asked with a key of its own (`services/own.py`). If it doesn't answer, the account can still be seen and changed. ARTA accounts, which open this backoffice, aren't of any app and never appear.
+
+```mermaid
+sequenceDiagram
+    actor P as Who takes care of the platform
+    participant W as Site
+    participant A as API
+    participant S as ARTA.SSO
+    participant G as The app, in a new tab
+    P->>W: opens as Maria, only to look, with a reason
+    W->>A: POST /people/gestao/41/visits
+    A->>A: the password was written in the last 15 minutes?
+    A->>S: the same, and who asks
+    S->>S: is it on for this app? writes the visit
+    S-->>W: a code that works once, for a minute
+    W-->>G: opens it, with the code after the #
+    G->>S: changes the code for a login with a mark
+```
+
+The code never opens the backoffice, and the login of the visit never comes here. The app can be opened like this only when it is turned on in its logins, and turning it off ends the ones that are open.
 
 ## Production
 

@@ -4,6 +4,7 @@ import asyncio
 from typing import Any
 
 from src.exceptions.errors import ApiError, Conflict
+from src.services import own
 from src.services.services import Service, ask, in_use
 
 
@@ -31,6 +32,7 @@ async def every() -> dict[str, Any]:
             for id in ids
         ],
         "services": services,
+        "with_companies": own.apps(),
         "unavailable": [name for name, all in found.items() if all is None],
     }
 
