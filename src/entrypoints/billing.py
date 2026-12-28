@@ -1,14 +1,18 @@
 """What each app sells: plans, coupons and who pays. ARTA.Billing checks the rules."""
 
+import asyncio
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Query
 
 from src.entrypoints.apps import AppId
+from src.exceptions.errors import ApiError
+from src.services import own
 from src.services.access import CurrentAdmin, ProvedAdmin
 from src.services.services import Service, ask
 
+MOST_ALIKE = 10
 router = APIRouter(prefix="/apps/{app}/billing", tags=["Plans"])
 
 
@@ -57,3 +61,22 @@ async def get_subscribers(
 @router.get("/overview")
 async def get_overview(_: CurrentAdmin, app: AppId) -> dict:
     return await _ask(app, "GET", "/overview")
+
+
+@router.get("/trials")
+async def get_trials(admin: CurrentAdmin, app: AppId) -> dict:
+    """Who already had one, and who may be the same person, with their names."""
+    found = await _ask(app, "GET", "/trials")
+    alike = found["alike"][:MOST_ALIKE]
+    owners = sorted({owner for one in alike for owner in one["owners"]})
+    names = await asyncio.gather(*(_name(app, admin.by, one) for one in owners))
+    known = {one: name for one, name in zip(owners, names, strict=True) if name}
+    return {**found, "alike": alike, "names": known}
+
+
+async def _name(app: str, by: str, owner: str) -> str | None:
+    """Billing only knows the ids. Without an answer, the id is what is shown."""
+    try:
+        return (await own.ask(app, by, "GET", f"/companies/{UUID(owner)}"))["name"]
+    except (ApiError, ValueError, KeyError):
+        return None
