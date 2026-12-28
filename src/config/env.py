@@ -17,7 +17,7 @@ def _is_on(name: str, default: bool = False) -> bool:
 
 class Config:
     ENVIRONMENT = _text("ENVIRONMENT", "DEV")
-    VERSION = "0.10.0"
+    VERSION = "0.11.0"
 
     HOST = _text("APPLICATION_HOST", "127.0.0.1")
     PORT = int(_text("APPLICATION_PORT", "3000"))
@@ -65,3 +65,9 @@ class Config:
     FLAGS_URL = _text("ARTA_FLAGS_URL").rstrip("/")
     FLAGS_ADMIN_KEY = _text("ARTA_FLAGS_ADMIN_KEY")
     FLAGS_BYPASS_SECRET = _text("ARTA_FLAGS_BYPASS_SECRET")
+
+    # An app that has something of its own to take care of: its companies and its AI
+    GESTAO_ID = _text("GESTAO_ID", "gestao")
+    GESTAO_URL = _text("GESTAO_API_URL").rstrip("/")
+    GESTAO_ADMIN_KEY = _text("GESTAO_ADMIN_KEY")
+    GESTAO_BYPASS_SECRET = _text("GESTAO_BYPASS_SECRET")

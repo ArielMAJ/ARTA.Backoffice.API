@@ -17,6 +17,8 @@ LIMITS: dict[str, tuple[int, int]] = {
     "change": (120, MINUTE),
     # Each one opens a service to whoever has it
     "key": (20, HOUR),
+    # Emails that the person receives
+    "email": (30, HOUR),
 }
 
 _COUNT = """
