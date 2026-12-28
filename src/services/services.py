@@ -11,7 +11,7 @@ import httpx
 from loguru import logger
 
 from src.config.env import Config
-from src.exceptions.errors import ApiError, Conflict, NotFound, Unavailable
+from src.exceptions.errors import ApiError, Conflict, NotFound, TooMany, Unavailable
 from src.services import http
 
 
@@ -61,6 +61,13 @@ _WRONG = {
     "last_key": "LAST_KEY",
     "emails": "WRONG_EMAILS",
     "limits": "WRONG_LIMITS",
+    "account_name": "WRONG_PERSON_NAME",
+    "account_email": "WRONG_EMAIL",
+    "email_in_use": "EMAIL_IN_USE",
+    "no_link": "NO_LINK",
+    "visitor": "VISITS_OFF",
+    "visits_off": "VISITS_OFF",
+    "blocked": "BLOCKED",
 }
 
 
@@ -97,10 +104,24 @@ async def ask(
     json: Any = None,
     params: dict[str, Any] | None = None,
 ) -> Any:
+    headers = {"X-PROJECT": project} if project else {}
+    return await request(
+        service, _settings(service), method, path, headers, json=json, params=params
+    )
+
+
+async def request(
+    service: str,
+    settings: tuple[str, str, str],
+    method: str,
+    path: str,
+    headers: dict[str, str],
+    **more: Any,
+) -> Any:
     # The entrypoints already check each part. Here, nothing leaves the service
     if not _PATH.fullmatch(path):
         raise NotFound()
-    url, key, secret = _settings(service)
+    url, key, secret = settings
     down = Unavailable(code="SERVICE_UNAVAILABLE", service=service)
     if not url:
         raise down
@@ -108,13 +129,8 @@ async def ask(
         response = await http.client.request(
             method,
             url + path,
-            json=json,
-            params=params,
-            headers={
-                "API-KEY": key,
-                **({"X-PROJECT": project} if project else {}),
-                **http.bypass(secret),
-            },
+            headers={"API-KEY": key, **headers, **http.bypass(secret)},
+            **more,
         )
     except httpx.HTTPError as error:
         logger.error(f"{service} failed: {type(error).__name__}")
@@ -129,5 +145,8 @@ async def ask(
         case 422:
             code = _reason(response) or "WRONG_INPUT"
             raise ApiError("Check the fields.", code=code, status=422)
+        case 429:
+            wait = response.headers.get("Retry-After", "")
+            raise TooMany(int(wait) if wait.isdecimal() else 60)
     logger.error(f"{service} answered {response.status_code} to {method}")
     raise down

@@ -63,6 +63,20 @@ async def turn(admin: ProvedAdmin, app: AppId, new: ActiveIn) -> None:
     await ask(Service.LOGINS, "PUT", f"/projects/{app}/active", json=body)
 
 
+class VisitsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    allows_visits: bool
+
+
+@router.put("/visits", status_code=204)
+async def allow_visits(admin: ProvedAdmin, app: AppId, new: VisitsIn) -> None:
+    """If this app can be opened as one of its users. Off ends the open ones."""
+    logins.protect(app)
+    body = {"allows_visits": new.allows_visits, "by": admin.by}
+    await ask(Service.LOGINS, "PUT", f"/projects/{app}/visits", json=body)
+
+
 @router.get("/changes")
 async def changes(_: CurrentAdmin, app: AppId) -> list[dict[str, Any]]:
     return await ask(Service.LOGINS, "GET", f"/projects/{app}/changes")

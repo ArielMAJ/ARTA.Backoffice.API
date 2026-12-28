@@ -12,11 +12,13 @@ from src.entrypoints import (
     alerts,
     apps,
     billing,
+    companies,
     credits,
     flags,
     login,
     logins,
     monitoring,
+    people,
 )
 from src.exceptions import errors
 from src.middleware.protection import Protection
@@ -57,7 +59,19 @@ def get_app() -> FastAPI:
     app.add_exception_handler(errors.ApiError, errors.on_api_error)
     app.add_exception_handler(RequestValidationError, errors.on_wrong_input)
     app.add_exception_handler(HTTPException, errors.on_http_error)
-    for part in (monitoring, login, apps, flags, credits, billing, logins, alerts):
+    parts = (
+        monitoring,
+        login,
+        apps,
+        flags,
+        credits,
+        billing,
+        logins,
+        alerts,
+        people,
+        companies,
+    )
+    for part in parts:
         app.include_router(part.router)
     for name in NEEDED:
         if not getattr(Config, name):
