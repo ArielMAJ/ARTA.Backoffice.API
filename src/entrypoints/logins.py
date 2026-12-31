@@ -27,6 +27,16 @@ class AccessIn(BaseModel):
     max_online: int | None
 
 
+class DurationIn(BaseModel):
+    """How long a login works, and how many each account can have. ARTA.SSO checks it"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    idle_minutes: int
+    max_minutes: int
+    one_login: bool
+
+
 class LoginsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -36,6 +46,7 @@ class LoginsIn(BaseModel):
     redirects: Annotated[list[Text], Field(max_length=20)]
     login_url: Text = ""
     access: AccessIn | None = None
+    duration: DurationIn | None = None
 
 
 class ActiveIn(BaseModel):
@@ -49,9 +60,10 @@ async def change(admin: ProvedAdmin, app: AppId, new: LoginsIn) -> None:
     enters = new.access.who_enters if new.access else "everyone"
     logins.check(app, new.methods, new.redirects, enters)
     body = {**new.model_dump(exclude_none=False), "by": admin.by}
-    if not new.access:
-        # An older ARTA.SSO doesn't know it
-        del body["access"]
+    for part in ("access", "duration"):
+        if body[part] is None:
+            # An older ARTA.SSO doesn't know it
+            del body[part]
     await ask(Service.LOGINS, "PUT", f"/projects/{app}", json=body)
 
 
