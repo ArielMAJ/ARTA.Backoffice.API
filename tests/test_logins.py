@@ -132,6 +132,24 @@ async def test_who_gets_in(admin, world):
     assert len(world.asked) == 1
 
 
+DURATION = {"idle_minutes": 43200, "max_minutes": 129600, "one_login": False}
+
+
+async def test_how_long_a_login_lasts(admin, world):
+    world.answers["logins", "/projects/loja"] = httpx.Response(204)
+    body = {**WHAT, "duration": DURATION}
+    assert (await admin.ask("PUT", "/apps/loja/logins", json=body)).status_code == 204
+    assert world.asked[-1][3]["duration"] == DURATION
+    # An older site doesn't say it, and an older ARTA.SSO doesn't know it
+    assert (await admin.ask("PUT", "/apps/loja/logins", json=WHAT)).status_code == 204
+    assert not {"duration", "access"} & set(world.asked[-1][3])
+    for wrong in ({"idle_minutes": "long"}, {"one_login": None}, {"other": 1}):
+        body = {**WHAT, "duration": {**DURATION, **wrong}}
+        refused = await admin.ask("PUT", "/apps/loja/logins", json=body)
+        assert refused.status_code == 422
+    assert len(world.asked) == 2
+
+
 CHANGES = [
     ("POST", "/apps", {"id": "loja", "services": ["flags"]}),
     ("POST", "/apps/loja/credits/keys", {}),
