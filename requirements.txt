@@ -20,7 +20,7 @@ colorama==0.4.6 ; sys_platform == 'win32'
     # via loguru
 cryptography==51.0.1
     # via pyjwt
-fastapi==0.168.3
+fastapi==0.168.4
     # via arta-backoffice-api
 h11==0.16.0
     # via
@@ -56,7 +56,7 @@ pyyaml==6.0.5
     # via uvicorn
 redis==8.2.1
     # via arta-backoffice-api
-starlette==1.11.0
+starlette==1.11.2
     # via fastapi
 typing-extensions==4.16.0
     # via
